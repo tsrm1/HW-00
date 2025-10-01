@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Карта с адресами и фото (OSM + Leaflet)</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+      #map {
+        height: 600px;
+        width: 100%;
+      }
+      .popup-img {
+        width: 200px;
+        border-radius: 6px;
+        margin-top: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Карта объектов с фото</h2>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+      // === Ваш список мест ===
+      const places = [
+        {
+          address: "Brandenburg Gate, Berlin",
+          name: "Brandenburger Tor",
+          img: "https://upload.wikimedia.org/wikipedia/commons/d/da/Berlin_Brandenburger_Tor_Nacht.jpg",
+        },
+        {
+          address: "Potsdamer Platz, Berlin",
+          name: "Potsdamer Platz",
+          img: "https://upload.wikimedia.org/wikipedia/commons/a/a0/Potsdamer_Platz_von_oben.jpg",
+        },
+        {
+          address: "Berlin Central Station",
+          name: "Berlin Hauptbahnhof",
+          img: "https://upload.wikimedia.org/wikipedia/commons/5/57/Berlin_Hauptbahnhof_2016.jpg",
+        },
+      ];
+
+      // === Инициализация карты ===
+      const map = L.map("map").setView([52.52, 13.405], 12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap contributors",
+      }).addTo(map);
+
+      // === Функция для получения координат по адресу ===
+      async function geocode(address) {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+          address
+        )}`;
+        const resp = await fetch(url, { headers: { "User-Agent": "DemoApp" } });
+        const data = await resp.json();
+        return data.length > 0
+          ? [parseFloat(data[0].lat), parseFloat(data[0].lon)]
+          : null;
+      }
+
+      // === Добавление маркеров ===
+      async function addMarkers() {
+        for (let place of places) {
+          const coords = await geocode(place.address);
+          if (!coords) {
+            console.warn("Не найден адрес:", place.address);
+            continue;
+          }
+          L.marker(coords).addTo(map).bindPopup(`
+            <b>${place.name}</b><br>
+            <small>${place.address}</small><br>
+            <img src="${place.img}" class="popup-img">
+          `);
+        }
+      }
+
+      addMarkers();
+    </script>
+  </body>
+</html>
